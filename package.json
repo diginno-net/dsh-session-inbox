@@ -25,6 +25,8 @@
     "lib",
     "cordis.patch.yml",
     "README.md",
+    "README.vi.md",
+    "README.zh.md",
     "DESIGN.md",
     "LICENSE"
   ],

@@ -214,7 +214,7 @@ export const vi = {
   'view.projects': 'Dự án',
   'view.table': 'Bảng gọn',
   'view.keys': 'Phím: 1–4 đổi kiểu xem · J/K lên xuống · Enter mở · E lưu trữ · / tìm · P dự án · Esc đóng · ⌘I ẩn',
-  'tile.needs': 'Cần anh xử lý',
+  'tile.needs': 'Cần bạn xử lý',
   'tile.working': 'Đang chạy',
   'tile.unread': 'Xong, chưa đọc',
   'tile.read': 'Đã xem',
