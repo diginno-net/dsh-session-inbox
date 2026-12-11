@@ -1,0 +1,299 @@
+<!doctype html>
+<!--
+  Offline demo of the Inbox page: loads the built lib/client.js through a stub
+  module loader with mock Session, status, and Workspace snapshots. No DSH app
+  and no real data are involved. Open this file directly in a browser.
+
+  Theme tokens come from a DeepSeek Harness checkout beside this repository
+  (../northwind-api/packages/client/ui-theme/src/styles/design-platform.css);
+  without that checkout the fallback block below keeps the page legible.
+  `?lang=vi` renders the Vietnamese dictionary, `?scheme=dark` the dark theme.
+-->
+<html lang="en" data-platform="darwin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session Inbox Demo</title>
+  <style>
+    /* Fallback aliases, used only when the checkout stylesheet is absent. */
+    body {
+      --dsw-alias-bg-base: rgb(255, 255, 255);
+      --dsw-alias-bg-layer-1: rgb(255, 255, 255);
+      --dsw-alias-label-primary: rgb(20, 24, 31);
+      --dsw-alias-label-secondary: rgb(84, 92, 105);
+      --dsw-alias-label-tertiary: rgb(126, 134, 148);
+      --dsw-alias-label-caption: rgb(152, 159, 171);
+      --dsw-alias-border-l1: rgb(236, 238, 242);
+      --dsw-alias-border-l2: rgb(224, 227, 233);
+      --dsw-alias-interactive-bg-hover: rgba(20, 24, 31, 0.05);
+      --dsw-alias-state-business-primary: rgb(65, 118, 230);
+      --dsw-alias-state-success-primary: rgb(22, 148, 88);
+      --dsw-alias-state-warn-primary: rgb(245, 158, 11);
+      --dsw-alias-state-warn-label: rgb(173, 104, 9);
+      --dsw-alias-state-error-primary: rgb(196, 53, 53);
+      --dsw-radius-sm: 6px;
+      --dsw-radius-md: 10px;
+    }
+    body[data-ds-dark-theme] {
+      --dsw-alias-bg-base: rgb(23, 25, 29);
+      --dsw-alias-bg-layer-1: rgb(32, 35, 41);
+      --dsw-alias-label-primary: rgb(238, 240, 243);
+      --dsw-alias-label-secondary: rgb(170, 176, 186);
+      --dsw-alias-label-tertiary: rgb(136, 143, 154);
+      --dsw-alias-label-caption: rgb(114, 121, 132);
+      --dsw-alias-border-l1: rgb(44, 48, 55);
+      --dsw-alias-border-l2: rgb(56, 61, 70);
+      --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.06);
+      --dsw-alias-state-business-primary: rgb(122, 170, 255);
+      --dsw-alias-state-success-primary: rgb(64, 190, 130);
+      --dsw-alias-state-warn-primary: rgb(247, 173, 49);
+      --dsw-alias-state-warn-label: rgb(240, 180, 90);
+      --dsw-alias-state-error-primary: rgb(240, 130, 130);
+    }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    #root { height: 100vh; }
+  </style>
+  <link rel="stylesheet" href="../../northwind-api/packages/client/ui-theme/src/styles/design-platform.css">
+  <script src="../node_modules/react/umd/react.development.js"></script>
+  <script src="../node_modules/react-dom/umd/react-dom.development.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+<div id="footer" style="position:fixed;left:12px;bottom:12px;z-index:5;padding:4px;border-radius:10px;background:var(--dsw-alias-bg-layer-1,rgba(255,255,255,.9));box-shadow:0 6px 20px rgba(0,0,0,.12)"></div>
+  <script>
+    // The app's client module contract: the built bundle registers a factory,
+    // and the factory receives the baseline libraries through `require`.
+    const element = (type, props, key) => {
+      const { children, ...rest } = props ?? {}
+      if (key !== undefined) rest.key = key
+      return Array.isArray(children)
+        ? React.createElement(type, rest, ...children)
+        : React.createElement(type, rest, children)
+    }
+    const jsxRuntime = { Fragment: React.Fragment, jsx: element, jsxs: element }
+    window.__ModuleLoader__ = {
+      load: (entry) => {
+        window.__inbox = entry.factory((id) => {
+          if (id === 'react') return React
+          if (id === 'react-dom') return ReactDOM
+          // The app supplies its Markdown renderer; the offline demo shows the source text.
+          if (id === '@deepseek-ai/dsh-client-ui-primitives') {
+            return { MarkdownText: ({ text }) => React.createElement('div', { style: { whiteSpace: 'pre-wrap' } }, text) }
+          }
+          return jsxRuntime
+        })
+      },
+    }
+  </script>
+  <script src="../lib/client.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search)
+    if (params.get('scheme') === 'dark') document.body.setAttribute('data-ds-dark-theme', '')
+    if (params.get('lang') !== null) document.documentElement.lang = params.get('lang')
+
+    const minute = 60_000
+    const hour = 60 * minute
+    const now = Date.now()
+    const ago = (ms) => now - ms
+
+    const sessions = [
+      {
+        id: 's1', title: 'Fix flaky CI on the macOS runners', cwd: '/Users/demo/work/northwind-api',
+        running: false, blank: false, updatedAt: ago(9 * minute), retainedBy: {},
+      },
+      {
+        id: 's2', title: 'Migrate billing to the new provider', cwd: '/Users/demo/work/acme-shop',
+        running: false, blank: false, updatedAt: ago(26 * minute), retainedBy: {},
+      },
+      {
+        id: 's3', title: 'Refactor the inbox projection', cwd: '/Users/demo/work/northwind-api',
+        running: true, blank: false, updatedAt: ago(7 * minute), retainedBy: {},
+      },
+      {
+        id: 's4', title: 'Audit session storage growth', cwd: '/Users/demo/work/orbit-cli',
+        running: true, blank: false, updatedAt: ago(41 * minute), retainedBy: {},
+      },
+      {
+        id: 's5', title: 'Nightly dependency audit', cwd: '/Users/demo/work/northwind-api',
+        running: false, blank: false, updatedAt: ago(3 * minute), retainedBy: {},
+      },
+      {
+        id: 's6', title: 'Webhook reconnect loop', cwd: '/Users/demo/work/acme-shop',
+        running: false, blank: false, updatedAt: ago(2 * hour), retainedBy: {},
+      },
+      {
+        id: 's7', title: 'Old pricing spreadsheet import', cwd: '/Users/demo/work/acme-shop',
+        running: false, blank: false, updatedAt: ago(3 * hour), retainedBy: {},
+      },
+      {
+        id: 's10', title: 'Sketch the sidebar states', cwd: '/Users/demo/work/northwind-api',
+        running: false, blank: false, updatedAt: ago(5 * hour), retainedBy: {},
+      },
+      {
+        id: 's8', title: 'Subagent: read the test harness', cwd: '/Users/demo/work/northwind-api',
+        running: true, blank: false, updatedAt: ago(5 * minute), retainedBy: {}, parentId: 's1',
+      },
+      { id: 's9', title: '', cwd: '/Users/demo/work/northwind-api', running: false, blank: true, updatedAt: now, retainedBy: {} },
+    ]
+
+    const statuses = new Map([
+      ['s1', {
+        pendingInteraction: {
+          kind: 'approval', toolName: 'bash', reason: 'Run migration 0042 against the production database',
+          answerable: true, answer: async (decision) => { console.log('answered', decision) },
+        },
+        running: false,
+        completionUnread: false,
+      }],
+      ['s2', { pendingInteraction: { kind: 'question' }, running: false, completionUnread: false }],
+      ['s3', { running: true, completionUnread: false }],
+      ['s4', { running: true, completionUnread: false }],
+      ['s5', { running: false, completionUnread: true }],
+      ['s6', { running: false, completionUnread: true }],
+      ['s7', { running: false, completionUnread: false }],
+      ['s8', { running: true, completionUnread: false }],
+    ])
+
+    const workspaces = {
+      items: [
+        {
+          workspaceId: 'w1', title: 'northwind-api', path: '/Users/demo/work/northwind-api',
+          sessionIds: ['s1', 's3', 's5', 's8', 's9', 's10'],
+        },
+        {
+          workspaceId: 'w2', title: 'acme-shop', path: '/Users/demo/work/acme-shop',
+          sessionIds: ['s2', 's6', 's7'],
+        },
+        { workspaceId: 'w3', title: 'orbit-cli', path: '/Users/demo/work/orbit-cli', sessionIds: ['s4'] },
+      ],
+      archivedSessionIds: ['s7'],
+      pinnedSessionIds: [],
+    }
+
+    const list = {
+      ids: sessions.map(session => session.id),
+      byId: Object.fromEntries(sessions.map(session => [session.id, session])),
+      phase: 'ready',
+    }
+
+    const dictionaries = window.__inbox.dictionaries
+    const language = params.get('lang') ?? 'en'
+    const dictionary = dictionaries[language] ?? dictionaries.en
+    const t = (key, values = {}) => (dictionary[key] ?? key)
+      .replace(/\{(\w+)\}/g, (_match, name) => String(values[name] ?? ''))
+
+    if (params.get('state') === 'empty') {
+      list.ids = []
+      list.byId = {}
+      statuses.clear()
+      workspaces.items = []
+      workspaces.archivedSessionIds = []
+    }
+
+
+    // Invented Host details, as `/api/session-inbox.details` would answer them.
+    const detailOf = (summary, tools, sources, preset, steps, extra = {}) => ({
+      summary, prompt: summary, tools, sources, preset, steps, failed: false, failure: '', lastTime: now, ...extra,
+    })
+    const step = (ms, kind, label) => ({ time: ago(ms), kind, label })
+    const DETAILS = {
+      s1: detailOf('Split users into accounts and profiles on Postgres 17. The dry run on staging passed.', 14, 9, 'builder', [
+        step(6 * minute, 'tool', 'read /db/schema.sql'),
+        step(4 * minute, 'tool', 'write migrations/0042_split_users.sql'),
+        step(2 * minute, 'tool', 'bash psql -f 0042 --dry-run'),
+        step(1 * minute, 'reply', 'Dry run passed with no errors. Wants to run it on production.'),
+      ]),
+      s2: detailOf('Which payment provider should the new billing flow default to?', 2, 1, 'reviewer', [
+        step(20 * minute, 'tool', 'read docs/billing.md'),
+        step(18 * minute, 'reply', 'Which payment provider should the new billing flow default to?'),
+      ]),
+      s3: detailOf('Billing webhooks: reading the diff and the test run, writing comments.', 21, 12, 'reviewer', [
+        step(5 * minute, 'tool', 'read src/webhooks/handler.ts'),
+        step(3 * minute, 'tool', 'bash npm test -- webhooks'),
+        step(1 * minute, 'reply', 'Writing review comments.'),
+      ]),
+      s4: detailOf('Checking 214 packages for known vulnerabilities and outdated majors.', 4, 3, 'builder', [
+        step(30 * minute, 'tool', 'bash npm audit --json'),
+      ]),
+      s5: detailOf('Pulled numbers from three dashboards and posted the weekly digest.', 8, 3, 'writer', [
+        step(8 * minute, 'tool', 'web_fetch https://dash.example.com/weekly'),
+        step(4 * minute, 'reply', 'Posted the digest to the team channel.'),
+      ], {
+        request: 'Pull this week\'s numbers from the three dashboards and post the digest.',
+        reply: 'Posted the weekly digest to the team channel.\n\nSignups +12%, churn flat, MRR +4.1%. The support dashboard was missing Friday, so its numbers stop on Thursday.\n\nNext steps:\n- Backfill Friday from the support export\n- Add the churn chart to next week\'s template\n\nShould I also send it to the leadership list?',
+        suggestions: [
+          { kind: 'question', text: 'Should I also send it to the leadership list?' },
+          { kind: 'next', text: 'Backfill Friday from the support export' },
+          { kind: 'next', text: 'Add the churn chart to next week\'s template' },
+        ],
+      }),
+      s6: detailOf('Matched 1,312 likely duplicates, then the merge hit the API rate limit.', 6, 2, 'builder', [
+        step(2 * hour, 'tool', 'bash node dedupe.mjs'),
+        step(2 * hour, 'error', 'Rate limit exceeded (429)'),
+      ], { failed: true, failure: 'Rate limit exceeded (429)' }),
+      s10: detailOf('Rewrote the three welcome emails in the brand voice and scheduled them.', 11, 5, 'writer', [
+        step(5 * hour, 'reply', 'Scheduled them in the CRM.'),
+      ]),
+    }
+    const realFetch = window.fetch.bind(window)
+    window.fetch = (input, init) => {
+      const url = String(input)
+      if (!url.includes('api/session-inbox.details')) return realFetch(input, init)
+      const ids = new URL(url, location.href).searchParams.getAll('id')
+      const items = Object.fromEntries(ids.filter(id => DETAILS[id] !== undefined).map(id => [id, DETAILS[id]]))
+      return Promise.resolve(new Response(JSON.stringify({ items, ready: true }), { headers: { 'content-type': 'application/json' } }))
+    }
+
+    // A stub Cordis context: the real one supplies the slot registry, the locale
+    // service, and the Workspace UI service this page talks to.
+    const registered = []
+    window.__inbox.apply({
+      effect: (fn) => { fn(); return () => {} },
+      inject: (_names, callback) => callback({
+        remote: {
+          session: { prompt: async (request) => { console.log('prompt session', request); return { ok: true, value: { accepted: true } } } },
+          agentPresets: { list: async () => ({ ok: true, value: { presets: [{ id: 'builder' }, { id: 'reviewer' }, { id: 'writer' }] } }) },
+        },
+        effect: () => () => {},
+      }),
+      locale: { register: () => () => {}, bind: () => t },
+      slots: {
+        inject: (_name, callback) => { callback() },
+        register: (options, component) => { registered.push({ options, component }); return () => {} },
+      },
+      uiWorkspace: {
+        openSession: (id) => { console.log('open session', id) },
+        archiveSession: async (id) => { console.log('archive session', id) },
+        unarchiveSession: async (id) => { console.log('unarchive session', id) },
+        startSession: (workspaceId, options) => { console.log('start session', workspaceId, options) },
+      },
+    })
+
+    const page = registered.find(entry => entry.options.name === 'main')
+    const props = {
+      ...page.options.inject(),
+      useSessions: selector => selector(list),
+      useSessionStatus: selector => selector(statuses),
+      useWorkspaces: selector => selector(workspaces),
+      defaultView: params.get('view') ?? undefined,
+      t,
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(page.component, props))
+
+    // The switch trigger lives at the sidebar foot: mount that registration too
+    // so the demo can exercise the dialog it opens.
+    const footer = registered.find(entry => entry.options.name === 'sidebar.footer.action')
+    if (footer !== undefined) {
+      const footerProps = {
+        ...footer.options.inject(),
+        wide: true,
+        useSessions: selector => selector(list),
+        useWorkspaces: selector => selector(workspaces),
+        t,
+      }
+      ReactDOM.createRoot(document.getElementById('footer')).render(React.createElement(footer.component, footerProps))
+    }
+  </script>
+</body>
+</html>

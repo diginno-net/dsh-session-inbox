@@ -1,0 +1,245 @@
+<!doctype html>
+<!--
+  Showcase of the Inbox page for the README GIF (`demo/record-gif.mjs`): loads the built lib/client.js through a stub
+  module loader with mock Session, status, and Workspace snapshots. No DSH app
+  and no real data are involved. Open this file directly in a browser.
+
+  Theme tokens come from a DeepSeek Harness checkout beside this repository
+  (../northwind-api/packages/client/ui-theme/src/styles/design-platform.css);
+  without that checkout the fallback block below keeps the page legible.
+  `?lang=vi` renders the Vietnamese dictionary, `?scheme=dark` the dark theme.
+-->
+<html lang="en" data-platform="darwin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session Inbox Showcase</title>
+  <style>
+    /* Fallback aliases, used only when the checkout stylesheet is absent. */
+    body {
+      --dsw-alias-bg-base: rgb(255, 255, 255);
+      --dsw-alias-bg-layer-1: rgb(255, 255, 255);
+      --dsw-alias-label-primary: rgb(20, 24, 31);
+      --dsw-alias-label-secondary: rgb(84, 92, 105);
+      --dsw-alias-label-tertiary: rgb(126, 134, 148);
+      --dsw-alias-label-caption: rgb(152, 159, 171);
+      --dsw-alias-border-l1: rgb(236, 238, 242);
+      --dsw-alias-border-l2: rgb(224, 227, 233);
+      --dsw-alias-interactive-bg-hover: rgba(20, 24, 31, 0.05);
+      --dsw-alias-state-business-primary: rgb(65, 118, 230);
+      --dsw-alias-state-success-primary: rgb(22, 148, 88);
+      --dsw-alias-state-warn-primary: rgb(245, 158, 11);
+      --dsw-alias-state-warn-label: rgb(173, 104, 9);
+      --dsw-alias-state-error-primary: rgb(196, 53, 53);
+      --dsw-radius-sm: 6px;
+      --dsw-radius-md: 10px;
+    }
+    body[data-ds-dark-theme] {
+      --dsw-alias-bg-base: rgb(23, 25, 29);
+      --dsw-alias-bg-layer-1: rgb(32, 35, 41);
+      --dsw-alias-label-primary: rgb(238, 240, 243);
+      --dsw-alias-label-secondary: rgb(170, 176, 186);
+      --dsw-alias-label-tertiary: rgb(136, 143, 154);
+      --dsw-alias-label-caption: rgb(114, 121, 132);
+      --dsw-alias-border-l1: rgb(44, 48, 55);
+      --dsw-alias-border-l2: rgb(56, 61, 70);
+      --dsw-alias-interactive-bg-hover: rgba(255, 255, 255, 0.06);
+      --dsw-alias-state-business-primary: rgb(122, 170, 255);
+      --dsw-alias-state-success-primary: rgb(64, 190, 130);
+      --dsw-alias-state-warn-primary: rgb(247, 173, 49);
+      --dsw-alias-state-warn-label: rgb(240, 180, 90);
+      --dsw-alias-state-error-primary: rgb(240, 130, 130);
+    }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    #root { height: 100vh; }
+  </style>
+  <link rel="stylesheet" href="../../deepseek-harness/packages/client/ui-theme/src/styles/design-platform.css">
+  <script src="../node_modules/react/umd/react.development.js"></script>
+  <script src="../node_modules/react-dom/umd/react-dom.development.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    // The app's client module contract: the built bundle registers a factory,
+    // and the factory receives the baseline libraries through `require`.
+    const element = (type, props, key) => {
+      const { children, ...rest } = props ?? {}
+      if (key !== undefined) rest.key = key
+      return Array.isArray(children)
+        ? React.createElement(type, rest, ...children)
+        : React.createElement(type, rest, children)
+    }
+    const jsxRuntime = { Fragment: React.Fragment, jsx: element, jsxs: element }
+    window.__ModuleLoader__ = {
+      load: (entry) => {
+        window.__inbox = entry.factory((id) => {
+          if (id === 'react') return React
+          if (id === 'react-dom') return ReactDOM
+          // The app supplies its Markdown renderer; the offline demo shows the source text.
+          if (id === '@deepseek-ai/dsh-client-ui-primitives') {
+            return { MarkdownText: ({ text }) => React.createElement('div', { style: { whiteSpace: 'pre-wrap' } }, text) }
+          }
+          return jsxRuntime
+        })
+      },
+    }
+  </script>
+  <script src="../lib/client.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search)
+    if (params.get('scheme') === 'dark') document.body.setAttribute('data-ds-dark-theme', '')
+    if (params.get('lang') !== null) document.documentElement.lang = params.get('lang')
+
+    // Showcase data: ten invented projects and sixty conversations, enough to
+    // fill every view. No real project, person, or Session appears here.
+    const PROJECTS = [
+      ['northwind-api', 'work'], ['acme-shop', 'work'], ['orbit-cli', 'oss'], ['billing-service', 'work'],
+      ['mobile-app', 'work'], ['marketing-site', 'site'], ['data-pipeline', 'data'], ['docs-portal', 'oss'],
+      ['crm-sync', 'clients'], ['infra-terraform', 'infra'],
+    ]
+    const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'gpt-6.2', 'deepseek-v4.1', 'glm-5.4']
+    // [project index, title, summary, state, minutes ago, preset]
+    const ROWS = [
+      [0, 'Run migration 0042 on production', 'Split users into accounts and profiles. Dry run on staging passed; waiting for approval.', 'approval', 3, 'builder'],
+      [1, 'Pick the default payment provider', 'Which provider should the new checkout use by default: Stripe or Adyen?', 'question', 9, 'reviewer'],
+      [6, 'Nightly ETL: orders → warehouse', 'Load step failed: warehouse quota exceeded after 1.2 M rows.', 'failed', 14, 'builder'],
+      [3, 'Invoice PDF renders blank totals', 'Test 2/41 failed in the acceptance suite after the currency patch.', 'failed', 22, 'builder'],
+      [2, 'Release v2.4 changelog and tag', 'Collected 38 merged PRs, drafting the changelog grouped by area.', 'running', 4, 'writer'],
+      [4, 'Push notifications on Android 16', 'Rebuilding the FCM token flow, emulator tests running.', 'running', 7, 'builder'],
+      [0, 'Review PR #812 rate limiter', 'Reading the diff and the load test, writing review comments.', 'running', 11, 'reviewer'],
+      [9, 'Upgrade EKS node groups to 1.34', 'Draining the second node group, 6 of 14 pods moved.', 'running', 15, 'builder'],
+      [8, 'Sync 4,100 contacts from HubSpot', 'Matched 3,870 contacts, resolving 230 duplicates.', 'running', 2, 'builder'],
+      [5, 'Landing page copy for the spring launch', 'Rewrote hero, pricing and FAQ in the brand voice; ready for review.', 'unread', 6, 'writer'],
+      [7, 'API reference for /v2/orders', 'Generated 24 endpoint pages from OpenAPI and fixed 3 broken examples.', 'unread', 12, 'writer'],
+      [1, 'Cart abandonment email flow', 'Three emails scheduled; first goes out 1 h after the cart is left.', 'unread', 26, 'writer'],
+      [3, 'Monthly revenue reconciliation', 'Bank and ledger match for November; 2 refunds flagged for review.', 'unread', 40, 'builder'],
+      [6, 'Dedupe customer table', 'Merged 1,312 likely duplicates and logged every merge.', 'unread', 55, 'builder'],
+      [0, 'Flaky CI on macOS runners', 'Pinned Xcode 18.2, the suite passed 20 runs in a row.', 'seen', 70, 'builder'],
+      [2, 'Shell completion for zsh and fish', 'Added completion scripts and a test per shell.', 'seen', 95, 'builder'],
+      [4, 'Dark mode for settings screens', 'All 12 settings screens follow the system theme.', 'seen', 130, 'builder'],
+      [8, 'Map deal stages to the new pipeline', 'Mapped 9 stages, two need a decision from sales.', 'seen', 160, 'reviewer'],
+      [5, 'Lighthouse score above 95', 'Image sizes and font loading fixed; mobile score is 97.', 'seen', 190, 'builder'],
+      [9, 'Rotate database credentials', 'Rotated 4 secrets and restarted the services without downtime.', 'seen', 240, 'builder'],
+      [7, 'Search across the docs site', 'Indexed 312 pages; typo-tolerant search is live on staging.', 'seen', 300, 'builder'],
+      [1, 'Product import from supplier CSV', 'Imported 2,480 products; 14 rows had invalid prices.', 'seen', 360, 'builder'],
+      [3, 'Tax rates for EU countries', 'Updated VAT tables for 27 countries from the official list.', 'seen', 420, 'builder'],
+      [6, 'Daily KPI digest to Slack', 'Signups +12 %, churn flat, MRR +4.1 %. Posted to #metrics.', 'seen', 520, 'writer'],
+      [0, 'Postgres slow query report', 'Three queries over 2 s; added two indexes, all under 120 ms now.', 'seen', 600, 'builder'],
+      [2, 'Plugin API design notes', 'Wrote the proposal for typed hooks and a migration guide.', 'seen', 720, 'writer'],
+      [4, 'App Store screenshots', 'Generated 6 screenshots per device size in 3 languages.', 'seen', 900, 'builder'],
+      [8, 'Weekly sync health check', 'All 5 connectors green; Zendesk lagged 12 minutes on Tuesday.', 'seen', 1100, 'reviewer'],
+      [5, 'Blog post: what we shipped in Q4', 'Draft ready with 5 sections and 4 screenshots.', 'seen', 1300, 'writer'],
+      [9, 'Cost report for cloud spend', 'Spend down 8 % after rightsizing; 3 idle volumes deleted.', 'seen', 1500, 'reviewer'],
+      [7, 'Translate the quick start to Vietnamese', 'Translated 9 pages and kept code samples unchanged.', 'seen', 1700, 'writer'],
+      [1, 'Coupon codes for Black Friday', 'Created 40 single-use codes and the redemption report.', 'seen', 2000, 'builder'],
+      [3, 'Retry policy for failed charges', 'Retries on day 1, 3 and 7; dunning emails wired in.', 'seen', 2300, 'builder'],
+      [6, 'Backfill events for October', 'Backfilled 18 M events, row counts match the source.', 'seen', 2600, 'builder'],
+      [0, 'OpenTelemetry tracing', 'Traces flow to Grafana; p95 latency per endpoint is on the dashboard.', 'seen', 2900, 'builder'],
+      [2, 'Windows installer', 'MSI builds and signs in CI; tested on Windows 11.', 'seen', 3300, 'builder'],
+      [4, 'Offline mode for the order list', 'Orders cache for 24 h and sync when online again.', 'seen', 3800, 'builder'],
+      [8, 'Lead scoring rules', 'Score from company size, visits and replies; top 50 leads listed.', 'seen', 4300, 'reviewer'],
+      [5, 'Cookie banner and consent log', 'Banner shows per region; consents logged for audit.', 'seen', 4900, 'builder'],
+      [9, 'Backups restore drill', 'Restored yesterday\'s snapshot to staging in 11 minutes.', 'seen', 5600, 'reviewer'],
+      [7, 'Broken links in the guides', 'Fixed 23 broken links and added a link checker to CI.', 'seen', 6400, 'builder'],
+      [1, 'Shipping rates by zone', 'Rates for 6 zones; free shipping above $80.', 'seen', 7200, 'builder'],
+      [3, 'Stripe webhook signature check', 'Rejects unsigned events; replay window set to 5 minutes.', 'seen', 8100, 'reviewer'],
+      [6, 'dbt models for churn', 'Four models and tests; churn by cohort is in the warehouse.', 'seen', 9000, 'builder'],
+      [0, 'Pagination on /v2/users', 'Cursor pagination with stable ordering; docs updated.', 'seen', 9900, 'builder'],
+      [2, 'Bump dependencies', 'Updated 31 packages, no breaking changes found.', 'seen', 11000, 'builder'],
+    ]
+
+    const minute = 60_000
+    const hour = 60 * minute
+    const now = Date.now()
+    const ago = (ms) => now - ms
+    const pathOf = index => `/Users/demo/${PROJECTS[index][1]}/${PROJECTS[index][0]}`
+
+    const sessions = ROWS.map(([project, title, , state, minutes], index) => ({
+      id: `s${index + 1}`, title, cwd: pathOf(project), running: state === 'running',
+      updatedAt: ago(minutes * minute), retainedBy: {},
+    }))
+    const statuses = new Map(ROWS.map(([, , , state], index) => {
+      const id = `s${index + 1}`
+      if (state === 'approval' || state === 'question') {
+        return [id, {
+          pendingInteraction: { kind: state, toolName: 'bash', reason: 'Run migration 0042 against production', answerable: true, answer: async () => {} },
+          running: false, completionUnread: false,
+        }]
+      }
+      return [id, { running: state === 'running', completionUnread: state === 'unread' || state === 'failed' }]
+    }))
+    const workspaces = {
+      items: PROJECTS.map(([name], index) => ({
+        workspaceId: `w${index + 1}`, title: name, path: pathOf(index),
+        sessionIds: sessions.filter((_, row) => ROWS[row][0] === index).map(session => session.id),
+      })),
+      archivedSessionIds: [],
+      pinnedSessionIds: [],
+    }
+    const list = {
+      ids: sessions.map(session => session.id),
+      byId: Object.fromEntries(sessions.map(session => [session.id, session])),
+      phase: 'ready',
+    }
+
+    const params2 = new URLSearchParams(location.search)
+    const dictionaries = window.__inbox.dictionaries
+    const language = params2.get('lang') ?? 'en'
+    const dictionary = dictionaries[language] ?? dictionaries.en
+    const t = (key, values = {}) => (dictionary[key] ?? key)
+      .replace(/\{(\w+)\}/g, (_match, name) => String(values[name] ?? ''))
+
+    const DETAILS = Object.fromEntries(ROWS.map(([, title, summary, state, minutes, preset], index) => [`s${index + 1}`, {
+      summary, prompt: title, request: title, text: summary, tools: 4 + (index * 7) % 30, sources: 1 + (index * 3) % 12,
+      preset, model: MODELS[(index * 3) % MODELS.length], steps: [{ time: ago(minutes * minute), kind: 'reply', label: summary }],
+      failed: state === 'failed', failure: state === 'failed' ? summary : '', lastTime: ago(minutes * minute),
+    }]))
+    const realFetch = window.fetch.bind(window)
+    window.fetch = (input, init) => {
+      const url = String(input)
+      if (!url.includes('api/session-inbox.details')) return realFetch(input, init)
+      const ids = new URL(url, location.href).searchParams.getAll('id')
+      const items = Object.fromEntries(ids.filter(id => DETAILS[id] !== undefined).map(id => [id, DETAILS[id]]))
+      return Promise.resolve(new Response(JSON.stringify({ items, ready: true }), { headers: { 'content-type': 'application/json' } }))
+    }
+
+    // A stub Cordis context: the real one supplies the slot registry, the locale
+    // service, and the Workspace UI service this page talks to.
+    const registered = []
+    window.__inbox.apply({
+      effect: (fn) => { fn(); return () => {} },
+      inject: (_names, callback) => callback({
+        remote: {
+          session: { prompt: async (request) => { console.log('prompt session', request); return { ok: true, value: { accepted: true } } } },
+          agentPresets: { list: async () => ({ ok: true, value: { presets: [{ id: 'builder' }, { id: 'reviewer' }, { id: 'writer' }] } }) },
+        },
+        effect: () => () => {},
+      }),
+      locale: { register: () => () => {}, bind: () => t },
+      slots: {
+        inject: (_name, callback) => { callback() },
+        register: (options, component) => { registered.push({ options, component }); return () => {} },
+      },
+      uiWorkspace: {
+        openSession: (id) => { console.log('open session', id) },
+        archiveSession: async (id) => { console.log('archive session', id) },
+        unarchiveSession: async (id) => { console.log('unarchive session', id) },
+        startSession: (workspaceId, options) => { console.log('start session', workspaceId, options) },
+      },
+    })
+
+    const page = registered.find(entry => entry.options.name === 'main')
+    const props = {
+      ...page.options.inject(),
+      useSessions: selector => selector(list),
+      useSessionStatus: selector => selector(statuses),
+      useWorkspaces: selector => selector(workspaces),
+      defaultView: params.get('view') ?? undefined,
+      t,
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(page.component, props))
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# dsh-session-inbox — bundle layer
+#
+# One Loader entry per package: the host half has no runtime behaviour and only
+# makes the package loadable. The same enabled entry's `dsh.client` metadata
+# makes the browser load the ./client face, which registers the Inbox sidebar
+# entry and its page.
+- insert:
+    - id: session-inbox
+      name: dsh-session-inbox

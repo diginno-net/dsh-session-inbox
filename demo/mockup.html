@@ -1,0 +1,799 @@
+<!doctype html>
+<!--
+  Standalone mockup of the Session Inbox: no DSH app, no build, no network.
+  Open this file directly in a browser (file:// works) or serve the folder.
+
+  It exists to show the behaviour in a demo: the four sections, the fourth
+  `Group by` mode, the run clock, the needs-you hand-off, and the phone layout.
+  Every session below is invented; nothing is read from a real installation.
+
+    ?lang=vi | ?lang=en      copy language (default vi)
+    ?scheme=dark             dark theme
+    #tour                    open the guided tour on load
+-->
+<html lang="vi" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session Inbox — mockup</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-side: #f7f7f8;
+    --bg-raised: #ffffff;
+    --bg-hover: rgba(20, 24, 31, 0.05);
+    --bg-active: rgba(20, 24, 31, 0.08);
+    --label: #14181f;
+    --label-2: #545c69;
+    --label-3: #7e8694;
+    --label-4: #98a0ac;
+    --border: #eceef2;
+    --border-2: #e0e3e9;
+    --accent: #4176e6;
+    --success: #169458;
+    --warn: #f59e0b;
+    --error: #c43535;
+    --radius: 10px;
+    --shadow: 0 18px 48px rgba(16, 20, 28, 0.18);
+  }
+  html[data-scheme='dark'] {
+    --bg: #17191d;
+    --bg-side: #1c1f24;
+    --bg-raised: #202329;
+    --bg-hover: rgba(238, 240, 243, 0.07);
+    --bg-active: rgba(238, 240, 243, 0.11);
+    --label: #eef0f3;
+    --label-2: #b3bac7;
+    --label-3: #8c94a3;
+    --label-4: #767e8d;
+    --border: #2c3038;
+    --border-2: #363b45;
+    --shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--label);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+
+  /* demo chrome ---------------------------------------------------------- */
+  .demoBar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 14px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--label-3);
+  }
+  .demoBar strong { color: var(--label); font-weight: 600; letter-spacing: -0.01em; }
+  .demoTag {
+    padding: 2px 7px; border-radius: 99px; font-size: 10px; letter-spacing: 0.06em;
+    text-transform: uppercase; background: var(--bg-active); color: var(--label-2);
+  }
+  .demoBar .spacer { flex: 1; }
+  .demoBtn {
+    height: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border-2);
+    color: var(--label-2); background: var(--bg);
+  }
+  .demoBtn:hover { background: var(--bg-hover); color: var(--label); }
+  .demoBtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .demoBtn.primary:hover { filter: brightness(1.06); }
+
+  /* app frame ------------------------------------------------------------ */
+  .app { display: grid; grid-template-columns: 288px minmax(0, 1fr); height: calc(100% - 44px); }
+  .side {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--bg-side); border-right: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 14px 14px 10px; }
+  .brandMark {
+    width: 20px; height: 20px; border-radius: 6px; background: var(--label);
+    display: grid; place-items: center; color: var(--bg); font-size: 11px; font-weight: 700;
+  }
+  .brandName { font-weight: 600; letter-spacing: -0.01em; }
+  .brandBadge {
+    font-size: 9px; letter-spacing: 0.08em; padding: 2px 5px; border-radius: 4px;
+    background: var(--label); color: var(--bg); font-weight: 700;
+  }
+  .nav { display: flex; flex-direction: column; gap: 1px; padding: 4px 8px 10px; }
+  .navItem {
+    display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px;
+    border-radius: 8px; color: var(--label-2); font-size: 12.5px;
+  }
+  .navItem:hover { background: var(--bg-hover); }
+  .navItem.on { background: var(--bg-active); color: var(--label); font-weight: 500; }
+  .navItem svg { width: 15px; height: 15px; opacity: .75; }
+
+  .listHead {
+    display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 14px;
+    color: var(--label-3); font-size: 12px;
+  }
+  .listHead .label { flex: 1; }
+  .iconBtn { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: var(--label-3); }
+  .iconBtn:hover { background: var(--bg-hover); color: var(--label); }
+  .iconBtn svg { width: 14px; height: 14px; }
+  .list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 20px; }
+  .list::-webkit-scrollbar { width: 8px; }
+  .list::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 99px; }
+
+  .secHead {
+    display: flex; align-items: center; gap: 6px; padding: 10px 6px 4px;
+    font-size: 10.5px; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--label-4); font-weight: 600;
+  }
+  .secHead .count { color: var(--label-4); font-weight: 500; letter-spacing: 0; }
+  .secHead .chev { margin-left: auto; opacity: .5; }
+
+  .row {
+    display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: start;
+    gap: 6px; width: 100%; padding: 7px 8px; border-radius: 9px; text-align: left;
+  }
+  .row:hover { background: var(--bg-hover); }
+  .row.sel { background: var(--bg-active); }
+  .row .dotWrap { padding-top: 5px; display: grid; place-items: center; }
+  .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--label-4); }
+  .dot.needs { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
+  .dot.working { background: var(--success); animation: pulse 1.6s ease-in-out infinite; }
+  .dot.done { background: var(--success); }
+  .dot.idle { background: transparent; box-shadow: inset 0 0 0 1.5px var(--border-2); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .rowBody { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .rowTop { display: flex; align-items: baseline; gap: 6px; }
+  .folder {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 10.5px; color: var(--label-4);
+  }
+  .time { flex: none; font-size: 10.5px; color: var(--label-4); font-variant-numeric: tabular-nums; }
+  .title {
+    color: var(--label); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .row.archived .title { color: var(--label-4); }
+  .meta { display: flex; align-items: center; gap: 4px; color: var(--label-4); font-size: 10.5px; min-width: 0; }
+  .meta svg { width: 11px; height: 11px; flex: none; }
+  .meta .branch { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rowActions { display: none; align-items: center; gap: 2px; padding-top: 1px; }
+  .row:hover .rowActions { display: flex; }
+  .row:hover .time { display: none; }
+  .rowActions .iconBtn { width: 22px; height: 22px; }
+  .rowActions .iconBtn svg { width: 13px; height: 13px; }
+
+  /* main ----------------------------------------------------------------- */
+  .main { min-width: 0; overflow-y: auto; padding: 26px 26px 40px; }
+  .mainHead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .mainHead h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+  .mainHead .sum { color: var(--label-3); font-size: 12.5px; }
+  .pageSec { margin-bottom: 10px; }
+  .pageSec .secHead { padding: 12px 2px 6px; }
+  .prow {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center;
+    gap: 12px; padding: 11px 12px; border-radius: var(--radius);
+  }
+  .prow:hover { background: var(--bg-hover); }
+  .prow .rowBody { gap: 2px; }
+  .prow .title { font-size: 14px; }
+  .prow .folder { font-size: 11.5px; }
+  .prow .time { font-size: 11.5px; }
+  .pill {
+    height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-2);
+    color: var(--label-2); font-size: 11.5px; white-space: nowrap;
+  }
+  .pill:hover { background: var(--bg-active); color: var(--label); }
+  .prow .pill { border-color: transparent; color: var(--label-3); }
+  .prow .pill:hover { border-color: var(--border-2); color: var(--label); }
+  .answer { color: var(--warn); font-size: 11.5px; font-weight: 500; }
+  /* Keep long lines readable on a wide demo screen. */
+  .mainHead, #pageList { max-width: 880px; margin-inline: auto; }
+  .empty { color: var(--label-3); padding: 30px 4px; font-size: 13px; }
+
+  /* menus ---------------------------------------------------------------- */
+  .menu {
+    position: fixed; z-index: 60; min-width: 208px; padding: 6px; border-radius: 12px;
+    background: var(--bg-raised); border: 1px solid var(--border); box-shadow: var(--shadow); display: none;
+  }
+  .menu.open { display: block; }
+  .menuLabel { padding: 7px 10px 3px; color: var(--label-4); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+  .menuItem {
+    display: flex; align-items: center; gap: 9px; width: 100%; height: 30px; padding: 0 9px;
+    border-radius: 7px; color: var(--label-2); font-size: 12.5px; text-align: left;
+  }
+  .menuItem:hover { background: var(--bg-hover); color: var(--label); }
+  .menuItem svg { width: 14px; height: 14px; opacity: .7; }
+  .menuItem .check { margin-left: auto; color: var(--accent); opacity: 0; }
+  .menuItem.on .check { opacity: 1; }
+  .menuSep { height: 1px; margin: 5px 4px; background: var(--border); }
+
+  /* tour ----------------------------------------------------------------- */
+  .spotlight {
+    position: fixed; z-index: 80; border-radius: 12px; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(8, 10, 14, 0.55), 0 0 0 2px var(--accent);
+    transition: all .22s ease; display: none;
+  }
+  .spotlight.on { display: block; }
+  .coach {
+    position: fixed; z-index: 90; width: 300px; padding: 14px 16px; border-radius: 14px;
+    background: var(--bg-raised); border: 1px solid var(--border); box-shadow: var(--shadow);
+    display: none;
+  }
+  .coach.on { display: block; }
+  .coach h3 { margin: 0 0 5px; font-size: 13.5px; letter-spacing: -0.01em; }
+  .coach p { margin: 0 0 12px; color: var(--label-2); font-size: 12.5px; }
+  .coach .nav { flex-direction: row; align-items: center; gap: 6px; padding: 0; }
+  .coach .step { flex: 1; color: var(--label-4); font-size: 11.5px; }
+
+  /* phone ---------------------------------------------------------------- */
+  .hamburger { display: none; }
+  .scrim { display: none; }
+  @media (max-width: 760px) {
+    .demoBar { gap: 6px; padding: 0 8px; }
+    .demoBar #barHint, .demoBar .demoTag { display: none; }
+    .demoBtn { padding: 0 8px; }
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .side {
+      position: fixed; z-index: 50; inset: 44px auto 0 0; width: min(86vw, 320px);
+      box-shadow: var(--shadow); transform: translateX(-102%); transition: transform .2s ease;
+    }
+    .side.open { transform: none; }
+    .scrim { display: block; position: fixed; inset: 44px 0 0; z-index: 40; background: rgba(8, 10, 14, .4); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .scrim.on { opacity: 1; pointer-events: auto; }
+    .hamburger { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--label-2); }
+    .hamburger:hover { background: var(--bg-hover); }
+    .main { padding: 16px 14px 40px; }
+    .prow { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; }
+    .prow .pill { display: none; }
+    .mainHead h1 { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="demoBar">
+  <span class="demoTag">mockup</span>
+  <strong>Session Inbox</strong>
+  <span id="barHint">Group by: Inbox — bốn nhóm theo việc cần làm, không chia panel</span>
+  <span class="spacer"></span>
+  <button class="demoBtn" id="play">▶ Chạy kịch bản</button>
+  <button class="demoBtn" id="tourBtn">Tour</button>
+  <button class="demoBtn" id="langBtn">VI</button>
+  <button class="demoBtn" id="schemeBtn">Dark</button>
+</div>
+
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <span class="brandMark">D</span>
+      <span class="brandName">deepseek</span>
+      <span class="brandBadge">HARNESS</span>
+    </div>
+    <nav class="nav">
+      <button class="navItem" data-i18n="nav.plugins"></button>
+      <button class="navItem on" data-i18n="nav.inbox"></button>
+      <button class="navItem" data-i18n="nav.auto"></button>
+      <button class="navItem" data-i18n="nav.more"></button>
+    </nav>
+    <div class="listHead">
+      <span class="label" id="headLabel">Inbox</span>
+      <button class="iconBtn" title="Search" id="searchBtn"></button>
+      <button class="iconBtn viewOptions" id="viewBtn" title="View options"></button>
+      <button class="iconBtn" title="Add workspace"></button>
+    </div>
+    <input id="search" placeholder="" style="display:none;margin:0 12px 8px;height:28px;border-radius:8px;border:1px solid var(--border-2);background:var(--bg-raised);color:var(--label);padding:0 9px;font:inherit;font-size:12px;outline:none">
+    <div class="list" id="sideList"></div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="mainHead">
+      <button class="hamburger" id="hamburger" title="Menu"></button>
+      <h1 id="pageTitle">Inbox</h1>
+      <span class="sum" id="pageSum"></span>
+      <span class="spacer" style="flex:1"></span>
+      <button class="pill" id="pageViewOptions">Group by: Inbox</button>
+    </div>
+    <div id="pageList"></div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="menu" id="menu"></div>
+<div class="spotlight" id="spot"></div>
+<div class="coach" id="coach">
+  <h3 id="coachTitle"></h3>
+  <p id="coachBody"></p>
+  <div class="nav">
+    <span class="step" id="coachStep"></span>
+    <button class="demoBtn" id="coachPrev">←</button>
+    <button class="demoBtn primary" id="coachNext">→</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict'
+
+  /* copy ------------------------------------------------------------------ */
+  const COPY = {
+    vi: {
+      'nav.plugins': 'Plugins',
+      'nav.inbox': 'Inbox',
+      'nav.auto': 'Automation tasks',
+      'nav.more': 'More',
+      'group.label': 'Group by',
+      'group.workspace': 'WorkSpace',
+      'group.tree': 'Workspace Tree',
+      'group.flat': 'In one list',
+      'group.inbox': 'Inbox',
+      'order.label': 'Order by',
+      'order.manual': 'Manual',
+      'order.updated': 'Last updated',
+      'filter.label': 'Filter sessions',
+      'filter.hide': 'Hide archived',
+      'filter.show': 'All conversations',
+      'filter.only': 'Archived only',
+      'sec.needs': 'Cần bạn',
+      'sec.working': 'Đang chạy',
+      'sec.recent': 'Gần đây',
+      'sec.archived': 'Đã lưu trữ',
+      'page.summary': '{total} hội thoại · {needs} đang chờ bạn trả lời',
+      'page.summaryNone': '{total} hội thoại · không có gì chờ bạn',
+      'row.answer': 'Trả lời',
+      'row.archive': 'Lưu trữ',
+      'row.showMore': 'Xem thêm {n} hội thoại',
+      'empty': 'Không có hội thoại nào khớp.',
+      'hint.inbox': 'Group by: Inbox — bốn nhóm theo việc cần làm, không chia panel',
+      'hint.flat': 'In one list — một danh sách, mới nhất lên đầu',
+      'hint.workspace': 'WorkSpace — nhóm theo thư mục, như bản gốc',
+      'hint.tree': 'Workspace Tree — cây thư mục',
+      'tour.1.title': 'Một mục mới trong menu gốc',
+      'tour.1.body': 'Không phải panel riêng: Inbox là lựa chọn thứ tư của Group by, nằm ngay trong View options của sidebar.',
+      'tour.2.title': 'Cần bạn',
+      'tour.2.body': 'Session đang chờ phê duyệt hoặc câu trả lời. Xếp lâu nhất lên đầu, vì đó là việc đang chặn người khác.',
+      'tour.3.title': 'Đang chạy',
+      'tour.3.body': 'Session đang chạy, đồng hồ đếm từ lúc bắt đầu. Đây là thời gian chạy thật, không phải thời điểm cập nhật cuối.',
+      'tour.4.title': 'Gần đây & lưu trữ',
+      'tour.4.body': 'Việc xong nằm ở Gần đây, mới nhất trước. Lưu trữ gom riêng để không làm loãng danh sách.',
+      'tour.5.title': 'Điện thoại',
+      'tour.5.body': 'Màn hẹp: sidebar thành drawer, nội dung full chiều ngang; mở ra là panel nổi, không bóp nội dung.',
+      'coach.step': 'Bước {n}/{total}',
+      'bar.play': '▶ Chạy kịch bản',
+      'bar.title': 'Session Inbox',
+    },
+    en: {
+      'nav.plugins': 'Plugins',
+      'nav.inbox': 'Inbox',
+      'nav.auto': 'Automation tasks',
+      'nav.more': 'More',
+      'group.label': 'Group by',
+      'group.workspace': 'WorkSpace',
+      'group.tree': 'Workspace Tree',
+      'group.flat': 'In one list',
+      'group.inbox': 'Inbox',
+      'order.label': 'Order by',
+      'order.manual': 'Manual',
+      'order.updated': 'Last updated',
+      'filter.label': 'Filter sessions',
+      'filter.hide': 'Hide archived',
+      'filter.show': 'All conversations',
+      'filter.only': 'Archived only',
+      'sec.needs': 'Needs you',
+      'sec.working': 'Working',
+      'sec.recent': 'Recent',
+      'sec.archived': 'Archived',
+      'page.summary': '{total} conversations · {needs} waiting on you',
+      'page.summaryNone': '{total} conversations · nothing waiting on you',
+      'row.answer': 'Answer',
+      'row.archive': 'Archive',
+      'row.showMore': 'Show {n} more conversations',
+      'empty': 'No conversation matches.',
+      'hint.inbox': 'Group by: Inbox — four sections by what they need, no extra panel',
+      'hint.flat': 'In one list — a single list, newest first',
+      'hint.workspace': 'WorkSpace — grouped by folder, as shipped',
+      'hint.tree': 'Workspace Tree — the folder tree',
+      'tour.1.title': 'A fourth entry in the menu that shipped',
+      'tour.1.body': 'Not a separate panel: Inbox is a Group by option, inside the sidebar own View options.',
+      'tour.2.title': 'Needs you',
+      'tour.2.body': 'Sessions waiting on an approval or an answer. Longest wait first, because that is the one blocking work.',
+      'tour.3.title': 'Working',
+      'tour.3.body': 'Running sessions with a clock from the moment the run began — not the last time the row changed.',
+      'tour.4.title': 'Recent and archived',
+      'tour.4.body': 'Finished work lands in Recent, newest first. Archived keeps its own section so it does not dilute the list.',
+      'tour.5.title': 'Phone',
+      'tour.5.body': 'Narrow: the sidebar becomes a drawer and the page keeps the full width; opening it floats over the content.',
+      'coach.step': 'Step {n}/{total}',
+      'bar.play': '▶ Play scenario',
+      'bar.title': 'Session Inbox',
+    },
+  }
+
+  const params = new URLSearchParams(location.search)
+  const state = {
+    lang: params.get('lang') === 'en' ? 'en' : 'vi',
+    groupBy: 'inbox',
+    query: '',
+    collapsed: new Set(),
+    recentLimit: 6,
+    selected: 's3',
+    now: Date.now(),
+  }
+
+  const t = (key, vars) => {
+    let text = COPY[state.lang][key] ?? key
+    for (const [name, value] of Object.entries(vars ?? {})) text = text.replace(`{${name}}`, String(value))
+    return text
+  }
+
+  const MINUTE = 60_000
+  const HOUR = 60 * MINUTE
+  /* Runs are timed from an absolute start, so the clock keeps counting. */
+  const NOW0 = Date.now()
+  const sessions = [
+    { id: 's1', title: { vi: 'Duyệt kế hoạch triển khai bản 2.4', en: 'Approve the 2.4 release plan' }, folder: 'atlas-web', branch: 'release/2.4', status: 'needs', updatedAt: 6 * MINUTE, waitingSince: 26 * MINUTE },
+    { id: 's2', title: { vi: 'Đồng bộ dữ liệu đơn hàng mỗi giờ', en: 'Sync order data every hour' }, folder: 'ops-pipeline', branch: 'main', status: 'working', startedAt: NOW0 - 4 * MINUTE, updatedAt: 0 },
+    { id: 's3', title: { vi: 'Rà soát log lỗi thanh toán', en: 'Audit the payment error log' }, folder: 'northwind-api', branch: 'main', status: 'working', startedAt: NOW0 - 12 * MINUTE, updatedAt: 0 },
+    { id: 's4', title: { vi: 'Viết lại trang hướng dẫn cài đặt', en: 'Rewrite the install guide' }, folder: 'docs-site', branch: 'dev', status: 'done', updatedAt: 15 * MINUTE },
+    { id: 's5', title: { vi: 'Tối ưu truy vấn báo cáo tuần', en: 'Speed up the weekly report query' }, folder: 'ops-pipeline', branch: 'perf/rolling', status: 'done', updatedAt: 42 * MINUTE },
+    { id: 's6', title: { vi: 'Kiểm thử luồng đăng nhập mới', en: 'Test the new sign-in flow' }, folder: 'northwind-api', branch: 'feat/oauth', status: 'done', updatedAt: 1.2 * HOUR },
+    { id: 's7', title: { vi: 'Chuẩn hoá mã sản phẩm theo SKU', en: 'Normalize product codes by SKU' }, folder: 'atlas-web', branch: 'main', status: 'done', updatedAt: 2 * HOUR },
+    { id: 's8', title: { vi: 'Transcript họp 14/10 thành action items', en: 'Turn the 14 Oct transcript into action items' }, folder: 'support-bot', branch: 'feat/streaming', status: 'done', updatedAt: 3 * HOUR },
+    { id: 's9', title: { vi: 'Thêm màn hình quản lý kho', en: 'Add the inventory screen' }, folder: 'mobile-app', branch: 'feature/inventory', status: 'done', updatedAt: 5 * HOUR },
+    { id: 's10', title: { vi: 'Soát chi phí hạ tầng tháng 10', en: 'Review October infrastructure cost' }, folder: 'ops-pipeline', branch: 'main', status: 'done', updatedAt: 8 * HOUR },
+    { id: 's11', title: { vi: 'Báo cáo doanh thu theo kênh bán', en: 'Revenue report by sales channel' }, folder: 'atlas-web', branch: 'perf/rolling', status: 'done', updatedAt: 11 * HOUR },
+    { id: 's12', title: { vi: 'Khảo sát công cụ nội bộ', en: 'Internal tooling survey' }, folder: 'design-system', branch: 'main', status: 'archived', updatedAt: 2 * 24 * HOUR },
+    { id: 's13', title: { vi: 'Bản nháp chính sách bảo mật', en: 'Draft the security policy' }, folder: 'docs-site', branch: 'main', status: 'archived', updatedAt: 4 * 24 * HOUR },
+  ]
+
+  const titleOf = (s) => s.title[state.lang] ?? s.title.vi
+
+  const ICON = {
+    folder: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.8 4.2c0-.6.5-1 1-1h3l1.3 1.6h5.1c.6 0 1 .4 1 1v6c0 .6-.4 1-1 1H2.8c-.5 0-1-.4-1-1V4.2Z"/></svg>',
+    branch: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="4.5" cy="3.5" r="1.6"/><circle cx="4.5" cy="12.5" r="1.6"/><circle cx="11.5" cy="6" r="1.6"/><path d="M4.5 5.1v5.8M11.5 7.6c0 2-2.4 2.4-4 2.9"/></svg>',
+    search: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3 3"/></svg>',
+    sliders: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h7M12.5 5H14M2 11h3M8.5 11H14"/><circle cx="10.5" cy="5" r="1.6"/><circle cx="6.5" cy="11" r="1.6"/></svg>',
+    plus: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>',
+    pin: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 2h4l-.6 3.4 2.1 1.9H4.5l2.1-1.9L6 2ZM8 7.3V14"/></svg>',
+    trash: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 4.5h10M6.2 4.5V3h3.6v1.5M4.4 4.5l.6 8.2c0 .5.4.8.9.8h4.2c.5 0 .9-.3.9-.8l.6-8.2"/></svg>',
+    chevron: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>',
+    check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3.5 8.5 3 3 6-7"/></svg>',
+    menu: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>',
+  }
+
+  const el = (sel) => document.querySelector(sel)
+
+  const timeLabel = (ms) => {
+    if (ms < MINUTE) return 'now'
+    if (ms < HOUR) return `${Math.floor(ms / MINUTE)}m`
+    if (ms < 24 * HOUR) return `${Math.floor(ms / HOUR)}h`
+    return `${Math.floor(ms / (24 * HOUR))}d`
+  }
+
+  const elapsed = (since) => {
+    const ms = Math.max(0, state.now - since)
+    const minutes = Math.floor(ms / MINUTE)
+    const seconds = Math.floor((ms % MINUTE) / 1000)
+    if (ms < MINUTE) return `${seconds}s`
+    if (ms < HOUR) return `${minutes}m ${String(seconds).padStart(2, '0')}s`
+    return `${Math.floor(ms / HOUR)}h ${minutes % 60}m`
+  }
+
+  const visible = () => sessions.filter((s) => {
+    if (state.groupBy === 'inbox' && s.status === 'archived') return true
+    if (state.groupBy !== 'inbox' && s.status === 'archived') return false
+    const needle = state.query.trim().toLowerCase()
+    return needle === '' || titleOf(s).toLowerCase().includes(needle) || s.folder.includes(needle)
+  })
+
+  const sectionOf = (s) => s.status === 'needs' ? 'needs' : s.status === 'working' ? 'working' : s.status === 'archived' ? 'archived' : 'recent'
+
+  const sections = () => {
+    const rows = visible()
+    const buckets = { needs: [], working: [], recent: [], archived: [] }
+    for (const row of rows) buckets[sectionOf(row)].push(row)
+    buckets.needs.sort((a, b) => b.waitingSince - a.waitingSince)
+    buckets.working.sort((a, b) => a.startedAt - b.startedAt)
+    buckets.recent.sort((a, b) => a.updatedAt - b.updatedAt)
+    buckets.archived.sort((a, b) => a.updatedAt - b.updatedAt)
+    if (state.recentLimit !== Infinity) buckets.recent = buckets.recent.slice(0, state.recentLimit)
+    return buckets
+  }
+
+  const dotClass = (s) => s.status === 'needs' ? 'needs' : s.status === 'working' ? 'working' : 'done'
+
+  const trailing = (s) => {
+    if (s.status === 'working') return elapsed(s.startedAt)
+    if (s.status === 'needs') return `<span class="answer">${t('row.answer')}</span>`
+    return timeLabel(s.updatedAt)
+  }
+
+  const rowHtml = (s, kind) => {
+    const cls = kind === 'page' ? 'prow' : 'row'
+    const archived = s.status === 'archived' ? ' archived' : ''
+    const actions = kind === 'page'
+      ? `<button class="pill" data-archive="${s.id}">${t('row.archive')}</button>`
+      : `<span class="rowActions"><button class="iconBtn" title="pin">${ICON.pin}</button><button class="iconBtn" title="archive" data-archive="${s.id}">${ICON.trash}</button></span>`
+    return `<div class="${cls}${archived}${s.id === state.selected ? ' sel' : ''}" data-id="${s.id}">
+      <div class="dotWrap"><span class="dot ${dotClass(s)}"></span></div>
+      <div class="rowBody">
+        <div class="rowTop"><span class="folder">${s.folder}</span><span class="time">${trailing(s)}</span></div>
+        <span class="title">${titleOf(s)}</span>
+        <span class="meta">${ICON.branch}<span class="branch">${s.branch}</span></span>
+      </div>
+      ${actions}
+    </div>`
+  }
+
+  const secHead = (key, count, collapsible) => {
+    const folded = state.collapsed.has(key)
+    return `<div class="secHead" data-section="${key}">
+      <span>${t(`sec.${key}`)}</span><span class="count">${count}</span>
+      ${collapsible ? `<span class="chev" data-fold="${key}" style="${folded ? 'transform:rotate(-90deg)' : ''}">${ICON.chevron}</span>` : ''}
+    </div>`
+  }
+
+  const listHtml = (kind) => {
+    if (state.groupBy === 'flat') {
+      const rows = visible().sort((a, b) => (b.updatedAt + (b.startedAt ?? 0)) - (a.updatedAt + (a.startedAt ?? 0)))
+      return rows.length === 0 ? `<div class="empty">${t('empty')}</div>` : rows.map((s) => rowHtml(s, kind)).join('')
+    }
+    if (state.groupBy === 'workspace' || state.groupBy === 'workspace-tree') {
+      const groups = new Map()
+      for (const s of visible()) {
+        if (!groups.has(s.folder)) groups.set(s.folder, [])
+        groups.get(s.folder).push(s)
+      }
+      if (groups.size === 0) return `<div class="empty">${t('empty')}</div>`
+      return [...groups.entries()].map(([folder, rows]) => {
+        const head = `<div class="secHead"><span>${folder}</span><span class="count">${rows.length}</span></div>`
+        const indent = state.groupBy === 'workspace-tree' ? ' style="padding-left:14px"' : ''
+        return head + rows.sort((a, b) => b.updatedAt - a.updatedAt).map((s) => rowHtml(s, kind)).join('').replaceAll('class="row"', `class="row"${indent}`)
+      }).join('')
+    }
+    const buckets = sections()
+    const order = ['needs', 'working', 'recent', 'archived']
+    const blocks = []
+    for (const key of order) {
+      const rows = buckets[key]
+      if (rows.length === 0) continue
+      if (state.collapsed.has(key)) {
+        blocks.push(secHead(key, rows.length, true))
+        continue
+      }
+      blocks.push(secHead(key, rows.length, true))
+      blocks.push(...rows.map((s) => rowHtml(s, kind)))
+      if (key === 'recent' && buckets.recent.length === state.recentLimit && visible().length > state.recentLimit) {
+        blocks.push(`<button class="pill" style="margin:8px 0 0 30px" data-more="1">${t('row.showMore', { n: 6 })}</button>`)
+      }
+    }
+    return blocks.length === 0 ? `<div class="empty">${t('empty')}</div>` : blocks.join('')
+  }
+
+  const sumHtml = () => {
+    const rows = visible()
+    const needs = rows.filter((s) => s.status === 'needs').length
+    return t(needs === 0 ? 'page.summaryNone' : 'page.summary', { total: rows.length + 502, needs })
+  }
+
+  const hint = () => t(`hint.${state.groupBy === 'inbox' ? 'inbox' : state.groupBy === 'flat' ? 'flat' : state.groupBy === 'tree' ? 'tree' : 'workspace'}`)
+
+  const render = () => {
+    document.documentElement.lang = state.lang
+    document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n) })
+    el('#headLabel').textContent = state.groupBy === 'inbox' ? t('group.inbox') : state.groupBy === 'flat' ? 'Sessions' : 'Workspaces'
+    el('#pageTitle').textContent = state.groupBy === 'inbox' ? t('group.inbox') : state.groupBy === 'flat' ? 'Sessions' : 'Workspaces'
+    el('#pageSum').textContent = sumHtml()
+    el('#pageViewOptions').textContent = `${t('group.label')}: ${t(state.groupBy === 'inbox' ? 'group.inbox' : state.groupBy === 'flat' ? 'group.flat' : state.groupBy === 'workspace' ? 'group.workspace' : 'group.tree')}`
+    el('#barHint').textContent = hint()
+    el('#sideList').innerHTML = listHtml('side')
+    el('#pageList').innerHTML = listHtml('page')
+    el('#langBtn').textContent = state.lang === 'vi' ? 'EN' : 'VI'
+    el('#play').textContent = t('bar.play')
+    el('#search').placeholder = state.lang === 'vi' ? 'Tìm hội thoại' : 'Search sessions'
+    bindRows()
+  }
+
+  const bindRows = () => {
+    document.querySelectorAll('[data-archive]').forEach((btn) => {
+      btn.onclick = (event) => {
+        event.stopPropagation()
+        const row = sessions.find((s) => s.id === btn.dataset.archive)
+        if (row === undefined) return
+        row.status = row.status === 'archived' ? 'done' : 'archived'
+        render()
+      }
+    })
+    document.querySelectorAll('[data-fold]').forEach((node) => {
+      node.onclick = (event) => {
+        event.stopPropagation()
+        const key = node.dataset.fold
+        state.collapsed.has(key) ? state.collapsed.delete(key) : state.collapsed.add(key)
+        render()
+      }
+    })
+    document.querySelectorAll('[data-more]').forEach((node) => {
+      node.onclick = () => { state.recentLimit += 6; render() }
+    })
+    for (const kind of ['#sideList', '#pageList']) {
+      document.querySelectorAll(`${kind} [data-id]`).forEach((node) => {
+        node.onclick = () => {
+          state.selected = node.dataset.id
+          if (window.matchMedia('(max-width: 760px)').matches) closeDrawer()
+          render()
+        }
+      })
+    }
+  }
+
+  /* menus ---------------------------------------------------------------- */
+  const menu = el('#menu')
+  const menuItems = [
+    { group: 'group.label' },
+    { id: 'workspace', label: 'group.workspace', icon: ICON.folder },
+    { id: 'workspace-tree', label: 'group.tree', icon: ICON.folder },
+    { id: 'flat', label: 'group.flat', icon: ICON.menu },
+    { id: 'inbox', label: 'group.inbox', icon: ICON.sliders },
+    { sep: true },
+    { group: 'order.label' },
+    { id: 'manual', label: 'order.manual' },
+    { id: 'updated', label: 'order.updated' },
+    { sep: true },
+    { group: 'filter.label' },
+    { id: 'filter', label: 'filter.show' },
+  ]
+
+  const openMenu = (anchor) => {
+    menu.innerHTML = menuItems.map((item) => {
+      if (item.sep) return '<div class="menuSep"></div>'
+      if (item.group) return `<div class="menuLabel">${t(item.group)}</div>`
+      const on = ['workspace', 'workspace-tree', 'flat', 'inbox'].includes(item.id) && item.id === state.groupBy
+      return `<button class="menuItem${on ? ' on' : ''}" data-pick="${item.id}">${item.icon ?? ''}<span>${t(item.label)}</span><span class="check">${ICON.check}</span></button>`
+    }).join('')
+    const rect = anchor.getBoundingClientRect()
+    menu.classList.add('open')
+    const width = menu.offsetWidth
+    menu.style.left = `${Math.min(window.innerWidth - width - 10, rect.right - width)}px`
+    menu.style.top = `${rect.bottom + 6}px`
+    menu.querySelectorAll('[data-pick]').forEach((node) => {
+      node.onclick = () => {
+        const picked = node.dataset.pick
+        if (['workspace', 'workspace-tree', 'flat', 'inbox'].includes(picked)) {
+          state.groupBy = picked
+          state.collapsed.clear()
+          render()
+        }
+        closeMenu()
+      }
+    })
+  }
+  const closeMenu = () => menu.classList.remove('open')
+  document.addEventListener('click', (event) => { if (!menu.contains(event.target)) closeMenu() })
+
+  /* drawer --------------------------------------------------------------- */
+  const side = el('#side')
+  const scrim = el('#scrim')
+  const closeDrawer = () => { side.classList.remove('open'); scrim.classList.remove('on') }
+  el('#hamburger').innerHTML = ICON.menu
+  el('#hamburger').onclick = () => { side.classList.add('open'); scrim.classList.add('on') }
+  scrim.onclick = closeDrawer
+
+  /* scenario ------------------------------------------------------------- */
+  let timers = []
+  const stopScenario = () => { for (const id of timers) clearTimeout(id); timers = [] }
+  const play = () => {
+    stopScenario()
+    for (const row of sessions) {
+      if (row.id === 's5') { row.status = 'done'; row.updatedAt = 42 * MINUTE }
+      if (row.id === 's1') { row.status = 'needs'; row.waitingSince = 26 * MINUTE }
+    }
+    state.recentLimit = 6
+    state.groupBy = 'inbox'
+    render()
+    const target = sessions.find((s) => s.id === 's5')
+    const turn = sessions.find((s) => s.id === 's1')
+    timers.push(setTimeout(() => {
+      target.status = 'working'
+      target.startedAt = Date.now()
+      render()
+    }, 900))
+    timers.push(setTimeout(() => {
+      target.status = 'needs'
+      target.waitingSince = 0
+      render()
+    }, 5200))
+    timers.push(setTimeout(() => {
+      target.status = 'working'
+      target.startedAt = Date.now() - 20_000
+      render()
+    }, 9000))
+    timers.push(setTimeout(() => {
+      target.status = 'done'
+      target.updatedAt = 0
+      turn.status = 'working'
+      turn.startedAt = Date.now() - 5_000
+      render()
+    }, 14_000))
+  }
+
+  /* tour ----------------------------------------------------------------- */
+  const TOUR = [
+    { sel: '#viewBtn', title: 'tour.1.title', body: 'tour.1.body', before: () => { state.groupBy = 'inbox'; render() } },
+    { sel: '[data-section="needs"]', title: 'tour.2.title', body: 'tour.2.body', before: () => { state.groupBy = 'inbox'; state.collapsed.clear(); render() } },
+    { sel: '[data-section="working"]', title: 'tour.3.title', body: 'tour.3.body', before: () => null },
+    { sel: '[data-section="recent"]', title: 'tour.4.title', body: 'tour.4.body', before: () => null },
+    { sel: '#hamburger', title: 'tour.5.title', body: 'tour.5.body', before: () => null },
+  ]
+  let tourIndex = -1
+  const spot = el('#spot')
+  const coach = el('#coach')
+
+  const placeCoach = (rect) => {
+    const width = 300
+    const gap = 14
+    let left = rect.right + gap
+    let top = rect.top
+    if (left + width > window.innerWidth - 12) left = Math.max(12, rect.left - width - gap)
+    if (top + 170 > window.innerHeight - 12) top = window.innerHeight - 182
+    coach.style.left = `${left}px`
+    coach.style.top = `${Math.max(56, top)}px`
+  }
+
+  const showStep = () => {
+    const step = TOUR[tourIndex]
+    if (step === undefined) return stopTour()
+    step.before?.()
+    const target = document.querySelector(step.sel)
+    if (target === null) return showStep()
+    const rect = target.getBoundingClientRect()
+    spot.classList.add('on')
+    spot.style.left = `${rect.left - 6}px`
+    spot.style.top = `${rect.top - 6}px`
+    spot.style.width = `${rect.width + 12}px`
+    spot.style.height = `${rect.height + 12}px`
+    coach.classList.add('on')
+    el('#coachTitle').textContent = t(step.title)
+    el('#coachBody').textContent = t(step.body)
+    el('#coachStep').textContent = t('coach.step', { n: tourIndex + 1, total: TOUR.length })
+    placeCoach(rect)
+  }
+  const startTour = () => { tourIndex = 0; showStep() }
+  const stopTour = () => { tourIndex = -1; spot.classList.remove('on'); coach.classList.remove('on') }
+  el('#tourBtn').onclick = startTour
+  el('#coachNext').onclick = () => { tourIndex += 1; showStep() }
+  el('#coachPrev').onclick = () => { tourIndex = Math.max(0, tourIndex - 1); showStep() }
+
+  /* wiring --------------------------------------------------------------- */
+  el('#viewBtn').innerHTML = ICON.sliders
+  el('#viewBtn').onclick = (event) => { event.stopPropagation(); openMenu(el('#viewBtn')) }
+  el('#searchBtn').innerHTML = ICON.search
+  el('#searchBtn').onclick = () => {
+    const input = el('#search')
+    input.style.display = input.style.display === 'none' ? 'block' : 'none'
+    if (input.style.display === 'block') input.focus()
+  }
+  el('#pageViewOptions').onclick = (event) => { event.stopPropagation(); openMenu(el('#pageViewOptions')) }
+  el('#search').oninput = (event) => { state.query = event.target.value; render() }
+  el('#play').onclick = play
+  el('#schemeBtn').onclick = () => {
+    const dark = document.documentElement.dataset.scheme === 'dark'
+    document.documentElement.dataset.scheme = dark ? 'light' : 'dark'
+    el('#schemeBtn').textContent = dark ? 'Dark' : 'Light'
+  }
+  el('#langBtn').onclick = () => { state.lang = state.lang === 'vi' ? 'en' : 'vi'; render() }
+
+  if (params.get('scheme') === 'dark') {
+    document.documentElement.dataset.scheme = 'dark'
+    el('#schemeBtn').textContent = 'Light'
+  }
+
+  setInterval(() => { state.now = Date.now(); render() }, 1000)
+
+  render()
+  if (location.hash === '#tour') startTour()
+})()
+</script>
+</body>
+</html>

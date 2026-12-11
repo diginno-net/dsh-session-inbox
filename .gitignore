@@ -1,0 +1,6 @@
+node_modules/
+*.bak-*
+
+# Third-party reference captures stay local
+docs/reference/*.mp4
+docs/reference/*growthflo*.png
