@@ -582,6 +582,43 @@ function writePref(key, value) {
   }
 }
 
+/** Storage key of folded groups, project cards, and board columns. */
+const PREF_FOLDS = 'dsh-session-inbox:folds'
+
+/**
+ * Folded groups per view, kept per browser: `{ list: { read: true }, projects: { <name>: true }, board: { read: true } }`.
+ * @returns {[Record<string, Record<string, boolean>>, (scope: string, id: string) => void, (scope: string, ids: string[], folded: boolean) => void]}
+ *   the folds, a toggle for one id, and a setter for many ids at once.
+ */
+function useFolds() {
+  const [folds, setFolds] = useState(() => {
+    try {
+      const parsed = JSON.parse(readPref(PREF_FOLDS) ?? '{}')
+      return parsed !== null && typeof parsed === 'object' ? parsed : {}
+    } catch {
+      // A damaged value starts with every group open.
+      return {}
+    }
+  })
+  const save = useCallback((next) => { writePref(PREF_FOLDS, JSON.stringify(next)); return next }, [])
+  const toggle = useCallback((scope, id) => {
+    setFolds(current => save({ ...current, [scope]: { ...current[scope], [id]: !current[scope]?.[id] } }))
+  }, [save])
+  const setMany = useCallback((scope, ids, folded) => {
+    setFolds(current => save({ ...current, [scope]: Object.fromEntries(ids.map(id => [id, folded])) }))
+  }, [save])
+  return [folds, toggle, setMany]
+}
+
+/** Chevron that points down when open and right when folded. */
+function Chevron({ folded }) {
+  return (
+    <svg className="siFoldChevron" data-folded={folded ? 'true' : 'false'} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  )
+}
+
 /** Details requests in flight, so a re-render never asks twice for the same Session version. */
 const INFLIGHT = new Set()
 
@@ -775,16 +812,17 @@ function BoardCard({ row, detail, now, t, selected, onSelect, showAgent }) {
 }
 
 /** One board column: heading with count, its cards, and a fold for the long Done column. */
-function BoardColumn({ id, rows, details, now, t, selectedId, onSelect, limit, onMore, showAgent }) {
+function BoardColumn({ id, rows, details, now, t, selectedId, onSelect, limit, onMore, showAgent, folded, onFold }) {
   const shown = limit === undefined ? rows : rows.slice(0, limit)
   const hidden = rows.length - shown.length
   return (
-    <section className="siColumn" data-column={id} data-empty={rows.length === 0 ? 'true' : 'false'} aria-label={t(`tab.${id}`)}>
-      <div className="siColumnHead">
+    <section className="siColumn" data-column={id} data-empty={rows.length === 0 ? 'true' : 'false'} data-folded={folded ? 'true' : 'false'} aria-label={t(`tab.${id}`)}>
+      <button type="button" className="siColumnHead" aria-expanded={!folded} title={t(folded ? 'fold.expand' : 'fold.collapse')} onClick={onFold}>
         <span>{t(`tab.${id}`)}</span>
         <span className="siColumnCount">{rows.length}</span>
-      </div>
-      <div className="siCards">
+        <Chevron folded={folded} />
+      </button>
+      {!folded && <div className="siCards">
         {rows.length === 0 && <div className="siColumnEmpty">{t('board.empty')}</div>}
         {shown.map(row => (
           <BoardCard
@@ -803,7 +841,7 @@ function BoardColumn({ id, rows, details, now, t, selectedId, onSelect, limit, o
             {t('board.more', { count: hidden })}
           </button>
         )}
-      </div>
+      </div>}
     </section>
   )
 }
@@ -1260,22 +1298,24 @@ function RichRow({ row, detail, now, t, selected, busy, onSelect, onOpen, onArch
 }
 
 /** Grouped rich list: needs, running, unread, then a paged Seen group. */
-function ListView({ groups, details, now, t, selectedId, busyId, onSelect, onOpen, onArchive, readLimit, onMoreRead }) {
+function ListView({ groups, details, now, t, selectedId, busyId, onSelect, onOpen, onArchive, readLimit, onMoreRead, folds, onFold }) {
   return (
     <div className="siViewList">
       {BUCKETS.map((bucket) => {
         const rows = groups[bucket]
         if (rows.length === 0) return null
         const shown = bucket === 'read' ? rows.slice(0, readLimit) : rows
+        const folded = folds?.[bucket] === true
         return (
-          <section className="siGroup" key={bucket} data-bucket={bucket} aria-label={t(`tile.${bucket}`)}>
-            <div className="siGroupHead">
+          <section className="siGroup" key={bucket} data-bucket={bucket} data-folded={folded ? 'true' : 'false'} aria-label={t(`tile.${bucket}`)}>
+            <button type="button" className="siGroupHead" aria-expanded={!folded} title={t(folded ? 'fold.expand' : 'fold.collapse')} onClick={() => { onFold(bucket) }}>
               <span className="siGroupBar" aria-hidden="true" />
               {t(bucket === 'unread' ? 'section.unread' : bucket === 'read' ? 'section.read' : `tile.${bucket}`)}
               <span className="siGroupCount">{rows.length}</span>
               <span className="siGroupLine" aria-hidden="true" />
-            </div>
-            <div className="siRichList">
+              <Chevron folded={folded} />
+            </button>
+            {!folded && <div className="siRichList">
               {shown.map(row => (
                 <RichRow
                   key={row.id}
@@ -1290,8 +1330,8 @@ function ListView({ groups, details, now, t, selectedId, busyId, onSelect, onOpe
                   onArchive={onArchive}
                 />
               ))}
-            </div>
-            {rows.length > shown.length && (
+            </div>}
+            {!folded && rows.length > shown.length && (
               <button type="button" className="siMore" onClick={onMoreRead}>{t('action.showMore', { count: rows.length - shown.length })}</button>
             )}
           </section>
@@ -1302,7 +1342,7 @@ function ListView({ groups, details, now, t, selectedId, busyId, onSelect, onOpe
 }
 
 /** Project cards: each project's counts and its most urgent conversations; busiest projects first. */
-function ProjectsView({ rows, now, t, selectedId, onSelect, onOpen }) {
+function ProjectsView({ rows, now, t, selectedId, onSelect, onOpen, folds, onFold, onCards }) {
   const [cardLimit, setCardLimit] = useState(PROJECT_CARDS)
   const cards = useMemo(() => {
     const byProject = new Map()
@@ -1320,12 +1360,17 @@ function ProjectsView({ rows, now, t, selectedId, onSelect, onOpen }) {
       return { name: key === '' ? undefined : key, cwd: list.find(row => row.cwd)?.cwd, counts, rows: ordered, score }
     }).sort((a, b) => b.score - a.score)
   }, [rows])
+  // The page's "Collapse all" needs the card names this view shows.
+  useEffect(() => { onCards?.(cards.slice(0, cardLimit).map(card => card.name ?? '')) }, [cards, cardLimit, onCards])
   return (
     <>
     <div className="siProjects">
       {cards.slice(0, cardLimit).map(card => (
-        <section className="siPCard" key={card.name ?? ''} style={{ '--si-pc': projectColor(card.name) }}>
-          <div className="siPCardHead">
+        <section className="siPCard" key={card.name ?? ''} data-folded={folds?.[card.name ?? ''] === true ? 'true' : 'false'} style={{ '--si-pc': projectColor(card.name) }}>
+          <div className="siPCardHead" role="button" tabIndex={0} aria-expanded={folds?.[card.name ?? ''] !== true}
+            title={t(folds?.[card.name ?? ''] === true ? 'fold.expand' : 'fold.collapse')}
+            onClick={() => { onFold(card.name ?? '') }}
+            onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onFold(card.name ?? '') } }}>
             <ProjectAvatar name={card.name} />
             <span className="siPCardName">
               <b>{card.name ?? t('project.none')}</b>
@@ -1336,8 +1381,9 @@ function ProjectsView({ rows, now, t, selectedId, onSelect, onOpen }) {
               {card.counts.working > 0 && <span className="siCount" data-bucket="working" title={t('tile.working')}>{t('count.working', { count: card.counts.working })}</span>}
               {card.counts.unread > 0 && <span className="siCount" data-bucket="unread" title={t('tile.unread')}>{t('count.unread', { count: card.counts.unread })}</span>}
             </span>
+            <span className="siPCardFold"><Chevron folded={folds?.[card.name ?? ''] === true} /></span>
           </div>
-          {card.rows.slice(0, PROJECT_CARD_ROWS).map((row) => {
+          {folds?.[card.name ?? ''] !== true && card.rows.slice(0, PROJECT_CARD_ROWS).map((row) => {
             const bucket = bucketOf(row)
             return (
               <button
@@ -1356,7 +1402,7 @@ function ProjectsView({ rows, now, t, selectedId, onSelect, onOpen }) {
               </button>
             )
           })}
-          {card.rows.length > PROJECT_CARD_ROWS && <div className="siPCardMore">{t('project.more', { count: card.rows.length - PROJECT_CARD_ROWS })}</div>}
+          {folds?.[card.name ?? ''] !== true && card.rows.length > PROJECT_CARD_ROWS && <div className="siPCardMore">{t('project.more', { count: card.rows.length - PROJECT_CARD_ROWS })}</div>}
         </section>
       ))}
     </div>
@@ -1507,6 +1553,8 @@ export function InboxPage(props) {
   const [query, setQuery] = useState('')
   const searchRef = useRef(null)
   const [projectQuery, setProjectQuery] = useState('')
+  const [folds, toggleFold, setFolds] = useFolds()
+  const [projectCards, setProjectCards] = useState([])
   const projectRef = useRef(null)
 
   // Rows the board describes: every waiting and running row, then the newest finished ones.
@@ -1551,7 +1599,7 @@ export function InboxPage(props) {
   const shownColumns = tab === 'all' ? BUCKETS : [tab]
   // An empty column keeps its heading but gives its width to the columns with cards.
   const columnTemplate = shownColumns
-    .map(id => (shownColumns.length > 1 && boardColumns[id].length === 0 ? 'minmax(150px, 0.42fr)' : 'minmax(0, 1fr)'))
+    .map(id => (shownColumns.length > 1 && (boardColumns[id].length === 0 || folds.board?.[id] === true) ? 'minmax(150px, 0.42fr)' : 'minmax(0, 1fr)'))
     .join(' ')
   const selected = useMemo(
     () => (selectedId === undefined ? undefined : allRows.find(row => row.id === selectedId)),
@@ -1630,6 +1678,7 @@ export function InboxPage(props) {
   // J/K (or arrows) move the selection and show its detail panel, Enter opens,
   // E archives, Escape closes the detail panel.
   const keyState = useRef({})
+  const foldRef = useRef(() => {})
   keyState.current = { ordered, selectedId, selected, view }
   useEffect(() => {
     const onKey = (event) => {
@@ -1641,6 +1690,8 @@ export function InboxPage(props) {
         searchRef.current?.focus()
       } else if (key === 'p') {
         projectRef.current?.focus()
+      } else if (key === 'c') {
+        foldRef.current()
       } else if (key >= '1' && key <= '4') {
         changeView(VIEWS[Number(key) - 1])
       } else if (key === 'j' || key === 'k' || event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -1677,6 +1728,18 @@ export function InboxPage(props) {
     const next = buttons[Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))]
     next?.focus()
   }, [])
+
+  // "Collapse all" works on the groups the current view shows; the table has none.
+  const foldScope = view === 'list' ? 'list' : view === 'board' ? 'board' : view === 'projects' ? 'projects' : undefined
+  const foldIds = foldScope === 'list' ? BUCKETS.filter(id => groups[id].length > 0)
+    : foldScope === 'board' ? shownColumns
+      : foldScope === 'projects' ? projectCards : undefined
+  const allFolded = foldIds !== undefined && foldIds.length > 0 && foldIds.every(id => folds[foldScope]?.[id] === true)
+  const foldAll = useCallback(() => {
+    if (foldScope === undefined || foldIds === undefined) return
+    setFolds(foldScope, foldIds, !allFolded)
+  }, [foldScope, foldIds, allFolded, setFolds])
+  foldRef.current = foldAll
 
   const total = inbox.sections.needs.length + inbox.sections.working.length
     + inbox.sections.recent.length + inbox.sections.archived.length
@@ -1780,6 +1843,12 @@ export function InboxPage(props) {
               />
               <span className="siKbd" aria-hidden="true">/</span>
             </label>
+            {foldIds !== undefined && (
+              <button type="button" className="siFoldAll" onClick={foldAll} title={`${t(allFolded ? 'fold.expandAll' : 'fold.collapseAll')} (C)`}>
+                <Chevron folded={allFolded} />
+                <span>{t(allFolded ? 'fold.expandAll' : 'fold.collapseAll')}</span>
+              </button>
+            )}
             <div className="siSegment" role="group" aria-label={t('view.keys')}>
               {VIEWS.map((id, index) => (
                 <button type="button" key={id} aria-pressed={view === id} title={`${t(`view.${id}`)} (${index + 1})`} onClick={() => { changeView(id) }}>
@@ -1814,6 +1883,8 @@ export function InboxPage(props) {
                           limit={id === 'read' ? doneLimit : undefined}
                           onMore={() => { setDoneLimit(current => current + PAGE_STEP) }}
                           showAgent={board.agents.length > 1}
+                          folded={folds.board?.[id] === true}
+                          onFold={() => { toggleFold('board', id) }}
                         />
                       ))}
                     </div>
@@ -1831,6 +1902,8 @@ export function InboxPage(props) {
                       onArchive={archive}
                       readLimit={readLimit}
                       onMoreRead={() => { setReadLimit(current => current + PAGE_STEP) }}
+                      folds={folds.list}
+                      onFold={(id) => { toggleFold('list', id) }}
                     />
                   )}
                   {view === 'projects' && (
@@ -1841,6 +1914,9 @@ export function InboxPage(props) {
                       selectedId={selectedId}
                       onSelect={open}
                       onOpen={open}
+                      folds={folds.projects}
+                      onFold={(id) => { toggleFold('projects', id) }}
+                      onCards={setProjectCards}
                     />
                   )}
                   {view === 'table' && (

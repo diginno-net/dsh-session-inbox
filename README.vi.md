@@ -21,8 +21,10 @@ Thanh bên của DSH xếp cuộc trò chuyện theo dự án. Cách đó trả 
   - **Bảng**: trạng thái, dự án, tiêu đề kèm câu trả lời mới nhất, model, lần cập nhật cuối.
   - **Board**: mỗi trạng thái một cột; thẻ có dự án, tiêu đề, câu trả lời, trạng thái và model.
 - **Tìm dự án**: bấm `P` rồi gõ tên hoặc chữ cái đầu. `nw` ra `northwind-api`, `bs` ra `billing-service`, `san pham` ra `📦 Sản phẩm` vì không cần gõ dấu. `Enter` chọn kết quả khớp nhất. Quick switch dùng cùng cách tìm này.
+- **Thu gọn / mở rộng**: bấm tiêu đề nhóm, thẻ dự án hoặc cột board để gập lại; phím `C` hoặc nút **Thu gọn hết** gập mọi nhóm trong kiểu xem đang mở. Trình duyệt nhớ lựa chọn này.
+- **Điện thoại**: 4 ô trạng thái gọn trên một hàng, mỗi cuộc trò chuyện một dòng với trạng thái là biểu tượng, bảng cuộn ngang, board xếp các cột chồng lên nhau.
 - **Tìm toàn văn**: bấm `/` để lọc theo tiêu đề, dự án hoặc câu trả lời mới nhất của agent.
-- **Bàn phím**: `J`/`K` chọn dòng, `Enter` mở, `E` lưu trữ, `Esc` đóng; `⌘I` trên Desktop (`⌘⌥I` trên Web) mở và đóng trang.
+- **Bàn phím**: `J`/`K` chọn dòng, `Enter` mở, `E` lưu trữ, `C` thu gọn, `Esc` đóng; `⌘I` trên Desktop (`⌘⌥I` trên Web) mở và đóng trang.
 - **Khung chi tiết** (`J`/`K`): yêu cầu cuối, câu trả lời cuối của agent dạng Markdown, nút `Duyệt` / `Từ chối` khi agent đang xin quyền chạy lệnh, và ô **Tiếp tục** để gửi thêm việc vào cuộc trò chuyện mà không cần mở nó.
 - **+ Việc mới**: nhập yêu cầu, chọn dự án và agent; mở cuộc trò chuyện mới với yêu cầu đã điền sẵn.
 - **Quick switch** (`⌘K` / `Ctrl+K`, hoặc nút ở chân thanh bên): nhảy tới bất kỳ cuộc trò chuyện nào; bấm chip dự án để thu hẹp. Trên điện thoại nó chiếm cả màn hình.

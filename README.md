@@ -21,8 +21,10 @@ The DSH sidebar lists conversations by project. That answers "where is that conv
   - **Table**: status, project, title with the latest reply, model, last update.
   - **Board**: one column per status; cards with project, title, reply, status, and model.
 - **Project search**: press `P` and type a name or its initials. `nw` finds `northwind-api`, `bs` finds `billing-service`, and `san pham` finds `📦 Sản phẩm` because accents are ignored. `Enter` picks the best match. Quick switch uses the same matching.
+- **Collapse and expand**: click a group heading, project card, or board column to fold it; `C` or **Collapse all** folds every group in the current view. The choice is kept per browser.
+- **Phones**: tiles in one row, one-line rows with the status as an icon, the table scrolls sideways, and the board stacks its columns.
 - **Full-text search**: press `/` to filter by title, project, or the agent's latest reply.
-- **Keyboard**: `J`/`K` select, `Enter` opens, `E` archives, `Esc` closes; `⌘I` on Desktop (`⌘⌥I` on Web) opens and closes the page.
+- **Keyboard**: `J`/`K` select, `Enter` opens, `E` archives, `C` collapses, `Esc` closes; `⌘I` on Desktop (`⌘⌥I` on Web) opens and closes the page.
 - **Detail panel** (`J`/`K`): the last request, the agent's last reply as Markdown, `Approve` / `Reject` for a pending tool approval, and a **Continue** box that sends a follow-up into the conversation without opening it.
 - **+ New task**: a prompt, a project, and an agent preset; opens a new conversation with the prompt in the composer.
 - **Quick switch** (`⌘K` / `Ctrl+K`, or the sidebar-foot button): jump to any conversation; project chips narrow the list. On a phone it fills the screen.
